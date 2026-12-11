@@ -1,0 +1,36 @@
+name: UI Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Suite file (testng.xml or smoke.xml)"
+        default: "testng.xml"
+  schedule:
+    - cron: "30 3 * * *"   # nightly regression (09:00 IST)
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run tests (headless Chrome)
+        run: mvn -B clean test -Dheadless=true -Dsuite=${{ github.event.inputs.suite || 'testng.xml' }}
+
+      - name: Upload Extent report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extent-report
+          path: test-output/extent-report/
